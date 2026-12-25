@@ -127,6 +127,6 @@ If Rekha helped you make something you love, you can [support it on SupportKori]
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Tiles by OpenFreeMap, using OpenMapTiles.
 
-Rekha is an independent project written from scratch, inspired by [Terraink](https://github.com/yousifamanuel/terraink).
+Rekha is an independent project written from scratch...
 
 © 2026 Rekha. All rights reserved.

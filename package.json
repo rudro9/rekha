@@ -1,0 +1,4 @@
+{"name":"rekha","private":true,"type":"module",
+"scripts":{"dev":"vite","build":"tsc --noEmit && vite build","screenshots":"node scripts/screenshots.mjs"},
+"dependencies":{"jspdf":"3.0.1","qrcode":"1.5.4","maplibre-gl":"5.6.0","react":"18.3.1","react-dom":"18.3.1"},
+"devDependencies":{"playwright-core":"1.55.0","@types/qrcode":"1.5.5","@types/react":"18.3.23","@types/react-dom":"18.3.7","@vitejs/plugin-react":"4.5.2","typescript":"5.8.3","vite":"6.3.5"}}

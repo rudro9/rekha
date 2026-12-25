@@ -13,9 +13,28 @@ Turn any place on earth into a map poster you can print, share or gift.
 ![Vite](https://img.shields.io/badge/Vite-6-000000?logo=vite&logoColor=f4ecd8)
 ![MapLibre](https://img.shields.io/badge/MapLibre_GL-5-000000?logo=maplibre&logoColor=f4ecd8)
 
-[Features](#features) · [Screenshots](#screenshots) · [Getting started](#getting-started) · [Deployment](#deployment) · [Support](#support)
+[About](#what-is-rekha) · [Features](#features) · [Screenshots](#screenshots) · [Getting started](#getting-started) · [Deployment](#deployment) · [Support](#support)
 
 </div>
+
+---
+
+## What is Rekha?
+
+Rekha (রেখা, "line") is a free web app that turns any place into a map poster. Roads, rivers and parks become the artwork, and you add the name, colors and memories that make it yours.
+
+## Why it was made
+
+A place can hold a memory: a hometown, a campus, the street where two people met. Rekha was made so anyone can turn such a place into something to frame, share or gift, in the browser and without design skills. It also has a Bangladesh edition, with all 64 districts and Bangla text.
+
+## How it works
+
+1. **Choose a place.** Search any city, pick a district or use your location.
+2. **Style it.** Select a theme, layout, font and size, then adjust colors and map layers.
+3. **Make it personal.** Add pins, a message or a QR code.
+4. **Export.** Download a PNG or PDF, or copy a share link.
+
+Under the hood, Nominatim finds the place, OpenFreeMap supplies the map data, MapLibre GL draws it with your theme, and the browser composes the final poster on a canvas. There are no accounts and no Rekha backend.
 
 ---
 
@@ -98,9 +117,10 @@ The public Nominatim service has a strict usage policy. Use another geocoder if 
 
 If Rekha helped you make something you love, you can [support it on SupportKori](https://www.supportkori.com/rvrudro).
 
-## Author
+## Contributors
 
-**MD. Ashanur Islam Rudro**
+**MD. Ashanur Islam Rudro** ([@rudro9](https://github.com/rudro9)), creator and developer
+
 [Portfolio](https://rvrudro.me) · [GitHub](https://github.com/rudro9)
 
 ## Credits and rights

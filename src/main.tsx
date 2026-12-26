@@ -6,6 +6,7 @@ import "./app.css";
 import { districts } from "./districts";
 import { themes, riverThemes } from "./themes";
 import { recordReveal, reveals, type Reveal } from "./video";
+import { Studio } from "./Studio";
 import { links } from "./links";
 import { adjust, noAdjust } from "./color";
 import { languages, translate } from "./i18n";
@@ -502,6 +503,7 @@ function App() {
   const papers = [["A4", 8.27, 11.69], ["A3", 11.69, 16.54], ["A2", 16.54, 23.39]] as const;
   const dpi = (a: number, b: number) => Math.round(Math.min(Math.min(size.w, size.h) / a, Math.max(size.w, size.h) / b));
 
+  const [studio, setStudio] = useState(false);
   const [media, setMedia] = useState<File | null>(null);
   const [reveal, setReveal] = useState<Reveal>(reveals[0]);
   const [mine, setMine] = useState("Dhaka");
@@ -665,6 +667,7 @@ function App() {
         <small role="status">{sizeNote}</small>
         </div>
         <div className="tab" hidden={tab !== "Ideas"}>
+        <button className="primary" onClick={() => setStudio(true)}>🎬 Open cinematic studio</button>
         <h2>My district</h2>
         <label>Home district<select value={mine} onChange={(e) => setMine(e.target.value)}>{districts.map((d) => <option key={d.en} value={d.en}>{d.en} ({d.bn})</option>)}</select></label>
         <button className="primary" onClick={challenge}>Make my district poster</button>
@@ -804,6 +807,7 @@ function App() {
         <p>A share link contains your place, pins, message and any song link, so send it only to people you trust.</p>
         <button onClick={() => privacy.current!.close()}>Close</button>
       </dialog>
+      {studio && <Studio theme={theme} onClose={() => setStudio(false)} />}
       <dialog ref={about}>
         <h2>About Rekha</h2>
         <p>Rekha (রেখা) turns any place into a map poster. Search a city or pick a district, style it, pin your memories and download it. Map data © OpenStreetMap contributors, with OpenMapTiles, OpenFreeMap, Nominatim and MapLibre.</p>

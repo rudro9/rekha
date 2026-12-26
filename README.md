@@ -13,7 +13,7 @@ Turn any place on earth into a map poster you can print, share or gift.
 ![Vite](https://img.shields.io/badge/Vite-6-000000?logo=vite&logoColor=f4ecd8)
 ![MapLibre](https://img.shields.io/badge/MapLibre_GL-5-000000?logo=maplibre&logoColor=f4ecd8)
 
-[About](#what-is-rekha) · [Features](#features) · [Screenshots](#screenshots) · [Getting started](#getting-started) · [Deployment](#deployment) · [Support](#support)
+[About](#what-is-rekha) · [Live demo](https://rekha-rv.vercel.app) · [Features](#features) · [Cinematic Studio](#cinematic-studio) · [Screenshots](#screenshots) · [Getting started](#getting-started) · [Deployment](#deployment) · [Support](#support)
 
 </div>
 
@@ -32,7 +32,7 @@ A place can hold a memory: a hometown, a campus, the street where two people met
 1. **Choose a place.** Search any city, pick a district or use your location.
 2. **Style it.** Select a theme, layout, font and size, then adjust colors and map layers.
 3. **Make it personal.** Add pins, a message or a QR code.
-4. **Export.** Download a PNG or PDF, or copy a share link.
+4. **Export.** Download a PNG or PDF, record a video, or copy a share link.
 
 Under the hood, Nominatim finds the place, OpenFreeMap supplies the map data, MapLibre GL draws it with your theme, and the browser composes the final poster on a canvas. There are no accounts and no Rekha backend.
 
@@ -68,6 +68,21 @@ Under the hood, Nominatim finds the place, OpenFreeMap supplies the map data, Ma
 - PNG and PDF export, share links, autosave, undo and redo
 - Light and dark modes, a phone layout, and main menu labels in 12 languages
 
+## Cinematic Studio
+
+Make short videos for Reels, TikTok, Shorts and WhatsApp, recorded right in your browser.
+
+| Story | What it shows |
+|---|---|
+| My city | Globe to city zoom, rivers and roads fading in, and a closing title |
+| Journey | An animated route and marker between places, with the distance |
+| Love story | Special places with captions, dates and photos |
+| Travel memories | Up to 8 stops joined into one trip |
+
+Add your own music, choose 9:16, 1:1 or 16:9, and switch on the 3D flyover. Routes are straight lines between places, not road directions. Videos are MP4 or WebM, depending on the browser.
+
+**Also for sharing:** a one-tap "My district" poster, direct sharing from supported phones, and short poster reveal animations.
+
 ## Built with
 
 | Part | Tool |
@@ -77,6 +92,7 @@ Under the hood, Nominatim finds the place, OpenFreeMap supplies the map data, Ma
 | Tiles | OpenFreeMap (OpenMapTiles schema) |
 | Search | Nominatim |
 | Export | Canvas, jsPDF, qrcode |
+| Video | MediaRecorder, Web Audio |
 
 ## Getting started
 
@@ -100,6 +116,8 @@ npm run dev
 ```
 src/
   main.tsx       editor, preview and export
+  Studio.tsx     cinematic video studio
+  video.ts       poster reveal animations
   style.ts       map style and layers
   themes.ts      color themes
   districts.ts   Bangladesh districts
@@ -127,6 +145,6 @@ If Rekha helped you make something you love, you can [support it on SupportKori]
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Tiles by OpenFreeMap, using OpenMapTiles.
 
-Rekha is an independent project written from scratch...
+Rekha is an independent project written from scratch, inspired by [Terraink](https://github.com/yousifamanuel/terraink).
 
 © 2026 Rekha. All rights reserved.

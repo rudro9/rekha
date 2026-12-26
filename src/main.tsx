@@ -5,6 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./app.css";
 import { districts } from "./districts";
 import { themes, riverThemes } from "./themes";
+import { recordReveal, reveals, type Reveal } from "./video";
 import { links } from "./links";
 import { adjust, noAdjust } from "./color";
 import { languages, translate } from "./i18n";
@@ -45,6 +46,16 @@ const icons: Record<string, string> = {
   Settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
 };
 const fileParts = ["title", "subtitle", "theme", "date", "time", "custom"];
+
+function Preview({ file }: { file: File }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    const u = URL.createObjectURL(file);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+  return <video src={url || undefined} controls autoPlay muted loop playsInline />;
+}
 
 function App() {
   const [saved] = useState<any>(() => { try { if (location.hash.startsWith("#d=")) return { ...JSON.parse(decodeURIComponent(location.hash.slice(3))), shared: true }; return { ...JSON.parse(localStorage.getItem("rekha-settings") ?? "{}"), ...JSON.parse(localStorage.getItem("rekha-draft") ?? "{}") }; } catch { return {}; } });
@@ -306,7 +317,7 @@ function App() {
     }
   }
 
-  async function download(type: "png" | "pdf" | "wall" | "first" | "duo") {
+  async function download(type: "png" | "pdf" | "wall" | "first" | "duo" | "share" | "video") {
     const m = map.current!;
     const cssW = box.current!.clientWidth, cssH = box.current!.clientHeight;
     const W = size.w, H = size.h;
@@ -394,7 +405,7 @@ function App() {
       if (parts.coordinates) text(place, 0.024, Y - U * 0.055);
       const pad = U * (framed ? 0.065 : 0.02);
       g.font = `${U * 0.011}px system-ui, sans-serif`;
-      g.textAlign = "left"; g.fillText("© 2026 Rekha", pad, H - pad);
+      g.textAlign = "left"; g.fillText("© 2026 Rekha · rekha-rv.vercel.app", pad, H - pad);
       g.textAlign = "right"; g.fillText(CREDIT, W - pad, H - pad);
       if (qr) {
         const img = new Image();
@@ -421,6 +432,19 @@ function App() {
         a.download = "rekha-then-and-now.png";
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        return;
+      }
+      if (type === "video") {
+        setStatus("Recording 7 seconds. Keep this tab open.");
+        setMedia(await recordReveal(c, reveal, theme.land));
+        setStatus("Your video is ready.");
+        return;
+      }
+      if (type === "share") {
+        const png = await new Promise<Blob | null>((done) => c.toBlob(done, "image/png"));
+        if (!png) throw new Error();
+        setMedia(new File([png], "rekha-poster.png", { type: "image/png" }));
+        setStatus("Your poster is ready.");
         return;
       }
       const now = new Date(), two = (n: number) => String(n).padStart(2, "0");
@@ -477,6 +501,34 @@ function App() {
   const dragFrom = useRef(0);
   const papers = [["A4", 8.27, 11.69], ["A3", 11.69, 16.54], ["A2", 16.54, 23.39]] as const;
   const dpi = (a: number, b: number) => Math.round(Math.min(Math.min(size.w, size.h) / a, Math.max(size.w, size.h) / b));
+
+  const [media, setMedia] = useState<File | null>(null);
+  const [reveal, setReveal] = useState<Reveal>(reveals[0]);
+  const [mine, setMine] = useState("Dhaka");
+  function saveMedia(file: File) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function sendMedia(file: File) {
+    if (!navigator.canShare?.({ files: [file] })) {
+      saveMedia(file);
+      return setStatus("This browser can’t share files, so it was downloaded.");
+    }
+    try { await navigator.share({ files: [file], text: "Where’s yours? https://rekha-rv.vercel.app" }); } catch { /* closed by the person */ }
+  }
+  function challenge() {
+    setBd(true);
+    pick(mine, true);
+    setBangla(true);
+    setFont("Noto Serif Bengali");
+    setTheme(themes.find((t) => t.name === "Cream") ?? themes[0]);
+    setAdj(noAdjust);
+    setLayout("River of your name");
+    setSize(sizes.find((x) => x.name === "Story 9:16") ?? sizes[0]);
+  }
 
   const searchBar = (
     <form onSubmit={search} className="search">
@@ -613,6 +665,20 @@ function App() {
         <small role="status">{sizeNote}</small>
         </div>
         <div className="tab" hidden={tab !== "Ideas"}>
+        <h2>My district</h2>
+        <label>Home district<select value={mine} onChange={(e) => setMine(e.target.value)}>{districts.map((d) => <option key={d.en} value={d.en}>{d.en} ({d.bn})</option>)}</select></label>
+        <button className="primary" onClick={challenge}>Make my district poster</button>
+        <h2>Share</h2>
+        <button onClick={() => download("share")} disabled={busy}>Prepare poster to share</button>
+        <h2>Video</h2>
+        <label>Animation<select value={reveal} onChange={(e) => setReveal(e.target.value as Reveal)}>{reveals.map((r) => <option key={r}>{r}</option>)}</select></label>
+        <button onClick={() => download("video")} disabled={busy}>{busy ? "Working…" : "Create video"}</button>
+        {media && (<div className="ready">
+          {media.type.startsWith("video") && <Preview file={media} />}
+          <button className="primary" onClick={() => sendMedia(media)}>Share {media.type.startsWith("video") ? "video" : "poster"}</button>
+          <button onClick={() => saveMedia(media)}>Download</button>
+        </div>)}
+        <p role="status">{status}</p>
         <h2>River mode</h2>
         <button aria-pressed={river} onClick={() => setShow(river ? allLayers : { ...show, major: false, minor: false, paths: false, rail: false, airport: false, building: false, water: true })}>{river ? "Show roads again" : "Draw only water"}</button>
         <h2>Occasions</h2>

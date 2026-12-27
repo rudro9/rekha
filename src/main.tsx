@@ -7,6 +7,8 @@ import { districts } from "./districts";
 import { themes, riverThemes } from "./themes";
 import { recordReveal, reveals, type Reveal } from "./video";
 import { Studio } from "./Studio";
+import { checkDesign } from "./checks";
+import { geocode, loadPlaces, remember, type Hit } from "./search";
 import { links } from "./links";
 import { adjust, noAdjust } from "./color";
 import { languages, translate } from "./i18n";
@@ -301,20 +303,18 @@ function App() {
     if (!query.trim()) return;
     setStatus("Searching…");
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=${bd && bangla ? "bn" : "en"}${bd ? "&countrycodes=bd" : ""}&q=${encodeURIComponent(query)}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error();
-      const [hit] = await res.json();
+      const hit = await geocode(query, bd && bangla ? "bn" : "en", bd);
       if (!hit) return setStatus("No place found. Try adding the country name.");
       home.current = [+hit.lon, +hit.lat];
       map.current!.jumpTo({ center: home.current, zoom: 12 });
       setTitle(hit.name || query);
       setQuery(hit.display_name);
+      keep(remember(places, { label: hit.display_name, hit }));
       setSubtitle(hit.address?.country ?? "");
       setStatus("");
       return true;
-    } catch {
-      setStatus("Search failed. Check your connection and try again.");
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") setStatus((err as Error).message === "busy" ? "The search service is busy. Wait a moment and try again." : "Search failed. Check your connection and try again.");
     }
   }
 
@@ -532,6 +532,31 @@ function App() {
     setSize(sizes.find((x) => x.name === "Story 9:16") ?? sizes[0]);
   }
 
+  const [places, setPlaces] = useState(loadPlaces);
+  function keep(next: typeof places) {
+    setPlaces(next);
+    try { localStorage.setItem("rekha-places", JSON.stringify(next)); } catch { /* storage blocked */ }
+  }
+  function openPlace(label: string, hit: Hit) {
+    home.current = [+hit.lon, +hit.lat];
+    map.current!.jumpTo({ center: home.current, zoom: 12 });
+    setTitle(hit.name || label);
+    setSubtitle(hit.address?.country ?? "");
+    setQuery(label);
+  }
+  const issues = checkDesign({ ink: textColor || theme.ink, land: theme.land, road: theme.road, title, note, width: size.w, height: size.h, zoom, minor: show.minor, qr: !!link.trim(), pins });
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      const typing = (e.target as HTMLElement).matches("input:not([type=range]):not([type=checkbox]), textarea");
+      if (key === "s") { e.preventDefault(); save(); }
+      else if (key === "z" && !typing) { e.preventDefault(); step(!e.shiftKey); }
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  });
+
   const searchBar = (
     <form onSubmit={search} className="search">
           <input aria-label="City or place" placeholder="City or place" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -577,7 +602,14 @@ function App() {
         </>)}
         {searchBar}
         <p role="status">{status}</p>
-          <h2>Gallery</h2>
+          {places.length > 0 && <h2>Recent and favorite places</h2>}
+        {places.map((p) => (
+          <div key={p.label} className="row place">
+            <button onClick={() => openPlace(p.label, p.hit)}>{p.label}</button>
+            <button aria-label={`Favorite ${p.label}`} aria-pressed={!!p.fav} onClick={() => keep(places.map((x) => (x === p ? { ...x, fav: !x.fav } : x)))}>{p.fav ? "★" : "☆"}</button>
+          </div>
+        ))}
+        <h2>Gallery</h2>
         <div className="themes">{gallery.map((x) => <button key={x.name} onClick={() => openSample(x)}>{x.name}<br /><small>{x.theme}</small></button>)}</div>
         </div>
         <div className="tab" hidden={tab !== "Text"}>
@@ -652,6 +684,8 @@ function App() {
         <div className="themes">{layouts.map((x) => <button key={x} aria-pressed={layout === x} onClick={() => setLayout(x)}>{x}</button>)}</div>
         <h2>Size</h2>
         <div className="themes">{sizes.map((x) => <button key={x.name} aria-pressed={size.name === x.name} onClick={() => setSize(x)}>{x.name}<br /><small>{x.w} × {x.h}</small></button>)}</div>
+        <h2>Design checks: {issues.length ? `${issues.length} to review` : "all clear"}</h2>
+        <ul className="print">{issues.map((x) => <li key={x}>{x}</li>)}</ul>
         <h2>Print guide</h2>
         <ul className="print">
           {papers.map(([name, a, b]) => { const d = dpi(a, b); return <li key={name}>{name}: {d} DPI, {d >= 250 ? "sharp" : d >= 150 ? "good" : "may look soft"}</li>; })}

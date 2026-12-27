@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { checkDesign, contrast, type Design } from "./checks";
+import { parseCoords, remember } from "./search";
+
+const good: Design = { ink: "#000000", land: "#ffffff", road: "#000000", title: "Dhaka", note: "", width: 2400, height: 3200, zoom: 12, minor: true, qr: false, pins: [] };
+
+describe("coordinates", () => {
+  it("reads latitude and longitude", () => expect(parseCoords("23.76, 90.39")).toEqual({ lat: 23.76, lon: 90.39 }));
+  it("rejects names and impossible values", () => {
+    expect(parseCoords("Dhaka")).toBeNull();
+    expect(parseCoords("120, 10")).toBeNull();
+  });
+});
+
+describe("design checks", () => {
+  it("measures contrast", () => expect(contrast("#000000", "#ffffff")).toBeCloseTo(21));
+  it("passes a clear design", () => expect(checkDesign(good)).toEqual([]));
+  it("flags faint text and unlabeled pins", () => expect(checkDesign({ ...good, ink: "#eeeeee", pins: [{ label: "" }] })).toHaveLength(2));
+});
+
+describe("recent places", () => {
+  const hit = { lat: "0", lon: "0", display_name: "x" };
+  it("keeps favorites and six recent places", () => {
+    let list = [{ label: "home", hit, fav: true }];
+    for (let i = 0; i < 9; i++) list = remember(list, { label: `p${i}`, hit }) as typeof list;
+    expect(list).toHaveLength(7);
+    expect(list.some((x) => x.label === "home")).toBe(true);
+  });
+});

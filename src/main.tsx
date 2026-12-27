@@ -72,7 +72,7 @@ function App() {
   const [soon, setSoon] = useState(false);
   const privacy = useRef<HTMLDialogElement>(null);
   const welcome = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (ask && !saved.shared) welcome.current?.showModal(); }, []);
+  useEffect(() => { if (ask && !saved.shared && !location.hash.startsWith("#friends=")) welcome.current?.showModal(); }, []);
   useEffect(() => { try { localStorage.setItem("rekha-welcome", ask ? "on" : "off"); } catch { /* storage blocked */ } }, [ask]);
   const [names, setNames] = useState<string[]>(saved.names ?? ["title", "theme", "date"]);
   const [custom, setCustom] = useState<string>(saved.custom ?? "rekha");
@@ -503,7 +503,7 @@ function App() {
   const papers = [["A4", 8.27, 11.69], ["A3", 11.69, 16.54], ["A2", 16.54, 23.39]] as const;
   const dpi = (a: number, b: number) => Math.round(Math.min(Math.min(size.w, size.h) / a, Math.max(size.w, size.h) / b));
 
-  const [studio, setStudio] = useState(false);
+  const [studio, setStudio] = useState(() => location.hash.startsWith("#friends="));
   const [media, setMedia] = useState<File | null>(null);
   const [reveal, setReveal] = useState<Reveal>(reveals[0]);
   const [mine, setMine] = useState("Dhaka");
@@ -804,7 +804,7 @@ function App() {
         <h2>Privacy</h2>
         <p>Rekha has no accounts. Your design and settings are saved in this browser on your device.</p>
         <p>Place searches and location lookups go to Nominatim, map tiles come from OpenFreeMap, and fonts come from Google Fonts. These services receive your IP address.</p>
-        <p>A share link contains your place, pins, message and any song link, so send it only to people you trust.</p>
+        <p>Following real roads sends your stops to the OSRM demo server. A friends’ link contains each name and place. A share link contains your place, pins, message and any song link, so send it only to people you trust.</p>
         <button onClick={() => privacy.current!.close()}>Close</button>
       </dialog>
       {studio && <Studio theme={theme} onClose={() => setStudio(false)} />}

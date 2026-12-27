@@ -220,3 +220,4 @@ nav button:hover svg { transform: scale(1.2); }
 .studio fieldset { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 10px; }
 .studio video { width: 100%; max-height: 50dvh; background: #000; }
 .studio input[type="checkbox"] { width: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -5,7 +5,7 @@ React 18, TypeScript, Vite and MapLibre. No backend and no router. State is abou
 
 ## Problems found
 - jsPDF 3.0.1 had critical advisories. Upgraded to 4.2.1.
-- The preview (HTML/CSS) and export (canvas) draw the poster separately, so they can drift apart.
+- Fixed: preview and export now share one renderer (`src/poster.ts`). Loaded links and drafts are validated (`src/document.ts`).
 - One very large component holds the editor.
 - Main bundle is about 1.2 MB (360 kB gzipped).
 - MapLibre 5.6.0 had a critical advisory. Upgraded to 5.24.2.
@@ -15,7 +15,7 @@ React 18, TypeScript, Vite and MapLibre. No backend and no router. State is abou
 
 ## Plan
 1. **Foundation (in progress):** search, design checks, shortcuts, tests.
-2. **Document model:** one versioned poster object and one renderer for preview, PNG, PDF and video. Named projects in IndexedDB.
+2. **Document model (in progress):** shared renderer and versioned, validated design are done. Named projects in IndexedDB are next.
 3. **Editor:** movable text and objects, layer panel, selection, snapping. Depends on step 2.
 4. **Creative:** templates you can save, bleed and crop marks, GPX routes, photo pins.
 5. **Geography:** terrain and contours (needs an elevation source), Bangladesh datasets (licenses to be checked).

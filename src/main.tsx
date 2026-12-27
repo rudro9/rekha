@@ -9,6 +9,8 @@ import { recordReveal, reveals, type Reveal } from "./video";
 import { Studio } from "./Studio";
 import { checkDesign } from "./checks";
 import { geocode, loadPlaces, remember, type Hit } from "./search";
+import { drawPoster, NAME_FACE, type Poster } from "./poster";
+import { cleanDesign, VERSION } from "./document";
 import { links } from "./links";
 import { adjust, noAdjust } from "./color";
 import { languages, translate } from "./i18n";
@@ -24,16 +26,6 @@ const bnDigits = (s: string) => s.replace(/\d/g, (d) => "০১২৩৪৫৬�
 sizes.push({ name: "A3 print", w: 3508, h: 4961 }, { name: "Instagram 4:5", w: 2160, h: 2700 }, { name: "Story 9:16", w: 2160, h: 3840 }, { name: "Desktop 16:9", w: 3840, h: 2160 });
 const layouts = ["Classic", "Top title", "Framed", "Solid band", "River of your name"];
 fonts.push("Cinzel", "Lora", "Raleway", "Poppins", "Cormorant Garamond", "Dancing Script", "Courier Prime", "Josefin Sans", "Atma", "Baloo Da 2", "Mina", "Bebas Neue", "Abril Fatface", "DM Serif Display", "Righteous", "Pacifico", "Great Vibes", "Tiro Bangla");
-const NAME_FACE = 'Anton, "Noto Sans Bengali", sans-serif';
-const nameFont = (px: number) => `900 ${px}px ${NAME_FACE}`;
-function fitName(text: string, w: number, h: number) {
-  const g = document.createElement("canvas").getContext("2d")!;
-  g.font = nameFont(100);
-  const m = g.measureText(text);
-  const size = Math.min((w * 0.9 * 100) / Math.max(m.width, 1), h * 0.45);
-  const k = size / 100;
-  return { size, y: h * 0.44 + ((m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) * k) / 2 };
-}
 const colorKeys = ["land", "water", "park", "road", "building", "ink"] as const;
 const CREDIT = "© OpenStreetMap contributors, © OpenMapTiles, OpenFreeMap";
 const coords = (lat: number, lng: number) =>
@@ -61,7 +53,7 @@ function Preview({ file }: { file: File }) {
 }
 
 function App() {
-  const [saved] = useState<any>(() => { try { if (location.hash.startsWith("#d=")) return { ...JSON.parse(decodeURIComponent(location.hash.slice(3))), shared: true }; return { ...JSON.parse(localStorage.getItem("rekha-settings") ?? "{}"), ...JSON.parse(localStorage.getItem("rekha-draft") ?? "{}") }; } catch { return {}; } });
+  const [saved] = useState<any>(() => { try { if (location.hash.startsWith("#d=")) return { ...cleanDesign(JSON.parse(decodeURIComponent(location.hash.slice(3)))), shared: true }; return cleanDesign({ ...JSON.parse(localStorage.getItem("rekha-settings") ?? "{}"), ...JSON.parse(localStorage.getItem("rekha-draft") ?? "{}") }); } catch { return {}; } });
   const start = saved.place ?? { title: "Dhaka", subtitle: "Bangladesh", lng: 90.3889, lat: 23.7639, zoom: 12 };
   const [lang, setLang] = useState<string>(() => { try { return localStorage.getItem("rekha-lang") ?? "en"; } catch { return "en"; } });
   const tr = translate(lang);
@@ -173,7 +165,7 @@ function App() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const design = JSON.stringify({ colors: base, size: size.name, dims: { w: size.w, h: size.h }, font, layout, note, pins, join, star, link, show, title, subtitle, adj, caps, spacing, scale, parts, bold, italic, subScale, textColor, vignette, roads, bd, bangla, district });
+  const design = JSON.stringify({ version: VERSION, colors: base, size: size.name, dims: { w: size.w, h: size.h }, font, layout, note, pins, join, star, link, show, title, subtitle, adj, caps, spacing, scale, parts, bold, italic, subScale, textColor, vignette, roads, bd, bangla, district });
   const history = useRef({ now: design, past: [] as string[], future: [] as string[] });
   const [, redraw] = useState(0);
   useEffect(() => {
@@ -240,21 +232,14 @@ function App() {
 
   useEffect(() => { const style = mapStyle(theme, show, roads, lines); map.current?.setStyle(style); back.current?.setStyle(style); }, [theme, show, roads, pins, join, star]);
 
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const [qrImage, setQrImage] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
-    const markers = shown.map((p) => {
-      const el = document.createElement("div");
-      el.className = "pin";
-      el.style.background = theme.ink;
-      el.style.borderColor = theme.land;
-      const tag = document.createElement("span");
-      tag.textContent = p.label;
-      tag.style.color = theme.ink;
-      tag.style.textShadow = `0 0 4px ${theme.land}, 0 0 4px ${theme.land}`;
-      el.append(tag);
-      return new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map.current!);
-    });
-    return () => markers.forEach((x) => x.remove());
-  }, [pins, theme, star]);
+    if (!qr) return setQrImage(null);
+    const img = new Image();
+    img.onload = () => setQrImage(img);
+    img.src = qr;
+  }, [qr]);
 
   function pick(en: string, useBn = bangla) {
     const d = districts.find((x) => x.en === en)!;
@@ -334,87 +319,8 @@ function App() {
       c.width = W; c.height = H;
       const g = c.getContext("2d")!;
       g.drawImage(m.getCanvas(), 0, 0, W, H);
-      const k = W / cssW;
-      await document.fonts.load(`700 40px "${font}"`, pins.map((p) => p.label).join(""));
-      for (const p of shown) {
-        const at = m.project([p.lng, p.lat]);
-        g.beginPath();
-        g.arc(at.x * k, at.y * k, 7 * k, 0, Math.PI * 2);
-        g.fillStyle = theme.ink; g.fill();
-        g.lineWidth = 3 * k; g.strokeStyle = theme.land; g.stroke();
-        g.font = `700 ${14 * k}px "${font}", "Noto Serif Bengali", serif`;
-        g.textAlign = "center";
-        g.lineWidth = 4 * k; g.strokeText(p.label, at.x * k, (at.y - 14) * k);
-        g.fillText(p.label, at.x * k, (at.y - 14) * k);
-      }
-      const U = Math.min(W, H);
-      const top = layout === "Top title", framed = layout === "Framed";
-      const nameStyle = layout === "River of your name";
-      if (nameStyle) {
-        await document.fonts.load(nameFont(100), nameText);
-        const cover = document.createElement("canvas");
-        cover.width = W; cover.height = H;
-        const q = cover.getContext("2d")!;
-        q.fillStyle = theme.land;
-        q.fillRect(0, 0, W, H);
-        const f = fitName(nameText, W, H);
-        q.font = nameFont(f.size);
-        q.textAlign = "center";
-        q.globalCompositeOperation = "destination-out";
-        q.fillStyle = "#000";
-        q.fillText(nameText, W / 2, f.y);
-        q.globalCompositeOperation = "source-over";
-        q.strokeStyle = textColor || theme.ink;
-        q.lineWidth = W * 0.003;
-        q.strokeText(nameText, W / 2, f.y);
-        g.drawImage(cover, 0, 0);
-      } else if (layout === "Solid band") {
-        g.fillStyle = theme.land;
-        g.fillRect(0, H - U * 0.3, W, U * 0.3);
-      } else {
-        const fade = g.createLinearGradient(0, H * (top ? 0.38 : 0.62), 0, H * (top ? 0.14 : 0.86));
-        fade.addColorStop(0, theme.land + "00");
-        fade.addColorStop(1, theme.land);
-        g.fillStyle = fade;
-        g.fillRect(0, top ? 0 : H * 0.62, W, H * 0.38);
-      }
-      if (framed) {
-        g.strokeStyle = theme.land; g.lineWidth = U * 0.08; g.strokeRect(0, 0, W, H);
-        g.strokeStyle = theme.ink; g.lineWidth = U * 0.004; g.strokeRect(U * 0.045, U * 0.045, W - U * 0.09, H - U * 0.09);
-      }
-      if (vignette) {
-        const v = g.createRadialGradient(W / 2, H / 2, U * 0.35, W / 2, H / 2, Math.hypot(W, H) / 2);
-        v.addColorStop(0, "#0000"); v.addColorStop(1, "#000a");
-        g.fillStyle = v; g.fillRect(0, 0, W, H);
-      }
-      const Y = top ? U * 0.31 : framed ? H - U * 0.05 : H;
-      g.fillStyle = textColor || theme.ink;
-      g.textAlign = "center";
-      const text = (s: string, size: number, y: number, weight = 400) => {
-        g.font = `${italic ? "italic " : ""}${weight} ${U * size}px "${font}", "Noto Serif Bengali", serif`;
-        g.fillText(s, W / 2, y, W * 0.9);
-      };
-      const up = (v: string) => (caps ? v.toUpperCase() : v);
-      const gap = (v: string, em: number, size: number) => { g.letterSpacing = /[\u0980-\u09ff]/.test(v) ? "0px" : `${U * size * em}px`; };
-      const lift = note ? U * 0.045 : 0;
-      gap(title, spacing, 0.1 * scale);
-      if (!nameStyle) text(up(title), 0.1 * scale, Y - U * 0.175 - lift, bold ? 700 : 400);
-      g.letterSpacing = "0px";
-      if (parts.divider) g.fillRect(W / 2 - U * 0.07, Y - U * 0.145 - lift, U * 0.14, U * 0.004);
-      if (parts.subtitle) text(up(subtitle), 0.035 * subScale, Y - U * 0.1 - lift);
-      if (note) text(note, 0.028, Y - U * 0.095);
-      if (parts.coordinates) text(place, 0.024, Y - U * 0.055);
-      const pad = U * (framed ? 0.065 : 0.02);
-      g.font = `${U * 0.011}px system-ui, sans-serif`;
-      g.textAlign = "left"; g.fillText("© 2026 Rekha · rekha-rv.vercel.app", pad, H - pad);
-      g.textAlign = "right"; g.fillText(CREDIT, W - pad, H - pad);
-      if (qr) {
-        const img = new Image();
-        img.src = qr;
-        await img.decode();
-        const q = Math.min(W, H) * 0.11;
-        g.drawImage(img, W - q * 1.6, H - q * 1.8, q, q);
-      }
+      await document.fonts.load(`900 100px ${NAME_FACE}`, title);
+      drawPoster(g, W, H, posterModel(W / cssW));
       if (type === "first") { setFirst(c.toDataURL("image/png")); setStatus("First place saved. Now choose the second."); return; }
       if (type === "wall") { setWall(c.toDataURL("image/jpeg", 0.85)); wallBox.current!.showModal(); return; }
       if (type === "duo") {
@@ -472,14 +378,6 @@ function App() {
       setBusy(false);
     }
   }
-
-  const nameText = caps ? title.toUpperCase() : title;
-  const [, setFaceReady] = useState("");
-  useEffect(() => {
-    document.fonts.load(nameFont(100), nameText).then(() => setFaceReady(nameText), () => {});
-  }, [nameText]);
-  const nameH = (1000 * size.h) / size.w;
-  const fit = fitName(nameText, 1000, nameH);
 
   const gallery = [
     { name: "Sylhet", lng: 91.869, lat: 24.895, theme: "Emerald City", layout: "Classic" },
@@ -555,6 +453,30 @@ function App() {
     };
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
+  });
+
+  function posterModel(k: number): Poster {
+    return {
+      theme, title, subtitle, coords: place, note, credit: CREDIT, font, textColor, caps, bold, italic, spacing, scale, subScale, parts, layout, vignette, qr: qrImage, k,
+      pins: shown.map((p) => { const at = map.current!.project([p.lng, p.lat]); return { x: at.x * k, y: at.y * k, label: p.label }; }),
+    };
+  }
+  useEffect(() => {
+    const canvas = overlay.current, m = map.current;
+    if (!canvas || !m) return;
+    let live = true;
+    const paint = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight, r = window.devicePixelRatio || 1;
+      if (!live || !w || !h) return;
+      canvas.width = w * r; canvas.height = h * r;
+      drawPoster(canvas.getContext("2d")!, canvas.width, canvas.height, posterModel(r));
+    };
+    paint();
+    Promise.all([`400 40px "${font}"`, `700 40px "${font}"`, `900 40px ${NAME_FACE}`].map((f) => document.fonts.load(f, title + subtitle))).then(paint, () => {});
+    const watch = new ResizeObserver(paint);
+    watch.observe(canvas);
+    m.on("move", paint);
+    return () => { live = false; watch.disconnect(); m.off("move", paint); };
   });
 
   const searchBar = (
@@ -762,24 +684,7 @@ function App() {
           </dl>
         </div><div className="poster" style={{ ["--r" as string]: size.w / size.h, aspectRatio: `${size.w} / ${size.h}`, width: `min(100%, calc((100vh - 210px) * ${size.w / size.h}))`, fontFamily: `"${font}", "Noto Serif Bengali", serif`, color: textColor || theme.ink, ["--land" as string]: theme.land }}>
         <div ref={box} className="map" />
-        {vignette && <div className="vignette" />}
-        {qr && <img className="qr" src={qr} alt="QR code for your link" />}
-        {layout === "River of your name" && (
-          <svg className="namefill" viewBox={`0 0 1000 ${nameH}`} role="img" aria-label={title}>
-            <mask id="name-cut">
-              <rect width="1000" height={nameH} fill="#fff" />
-              <text x="500" y={fit.y} textAnchor="middle" fontSize={fit.size} fontWeight="900" fontFamily={NAME_FACE} fill="#000">{nameText}</text>
-            </mask>
-            <rect width="1000" height={nameH} fill={theme.land} mask="url(#name-cut)" />
-            <text x="500" y={fit.y} textAnchor="middle" fontSize={fit.size} fontWeight="900" fontFamily={NAME_FACE} fill="none" stroke={textColor || theme.ink} strokeWidth="3">{nameText}</text>
-          </svg>
-        )}
-        <div className={`caption ${layout.split(" ")[0]}`}>
-          <strong style={{ fontWeight: bold ? 700 : 400, fontStyle: italic ? "italic" : "normal", fontSize: `${10 * scale}cqmin`, letterSpacing: /[\u0980-\u09ff]/.test(title) ? 0 : `${spacing}em`, textTransform: caps ? "uppercase" : "none" }}>{title}</strong>{parts.divider && <hr />}{parts.subtitle && <span style={{ fontSize: `${4 * subScale}cqmin`, textTransform: caps ? "uppercase" : "none" }}>{subtitle}</span>}{note && <span className="note">{note}</span>}
-          {parts.coordinates && <small>{place}</small>}
-        </div>
-        {layout === "Framed" && <div className="frame" />}
-        <div className={`corners ${layout.split(" ")[0]}`}><span>© 2026 Rekha</span><span>{CREDIT}</span></div>
+        <canvas ref={overlay} className="overlay" role="img" aria-label={`${title}, ${subtitle}`} />
       </div>
         {mapError && (
           <div className="maperror" role="alert">

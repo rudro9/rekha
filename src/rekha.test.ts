@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkDesign, contrast, type Design } from "./checks";
+import { cleanDesign } from "./document";
 import { parseCoords, remember } from "./search";
 
 const good: Design = { ink: "#000000", land: "#ffffff", road: "#000000", title: "Dhaka", note: "", width: 2400, height: 3200, zoom: 12, minor: true, qr: false, pins: [] };
@@ -25,5 +26,12 @@ describe("recent places", () => {
     for (let i = 0; i < 9; i++) list = remember(list, { label: `p${i}`, hit }) as typeof list;
     expect(list).toHaveLength(7);
     expect(list.some((x) => x.label === "home")).toBe(true);
+  });
+});
+
+describe("loading a design", () => {
+  it("drops unknown, wrong and out-of-range values", () => {
+    const out = cleanDesign({ title: 5, note: "hi", evil: 1, dims: { w: 1e9, h: 1e9 }, pins: [{ lat: 1, lng: 2, label: "a" }, { lat: 999, lng: 0, label: "b" }] });
+    expect(out).toEqual({ note: "hi", pins: [{ lat: 1, lng: 2, label: "a" }] });
   });
 });

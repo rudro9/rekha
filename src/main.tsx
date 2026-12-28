@@ -11,6 +11,8 @@ import { checkDesign } from "./checks";
 import { geocode, loadPlaces, remember, type Hit } from "./search";
 import { drawPoster, NAME_FACE, type Poster } from "./poster";
 import { cleanDesign, VERSION } from "./document";
+import { Projects } from "./Projects";
+import type { Project } from "./projectStore";
 import { links } from "./links";
 import { adjust, noAdjust } from "./color";
 import { languages, translate } from "./i18n";
@@ -37,6 +39,7 @@ const icons: Record<string, string> = {
   Text: "M5 6V4h14v2M12 4v16M9 20h6", Theme: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
   Layout: "M4 4h16v16H4zM4 10h16M10 10v10", Color: "M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3c2 0 3-2 3-4 0-6-4-11-9-11zM8 9h.01M12 7h.01M16 9h.01",
   Layers: "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5", Pins: "M9 3h6l-1 7 3 4H7l3-4zM12 14v7",
+  Projects: "M3 6h6l2 2h10v11H3z",
   Ideas: "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 13v1h8v-1a7 7 0 0 0-4-13z",
   Settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
 };
@@ -66,7 +69,8 @@ function App() {
   const [soon, setSoon] = useState(false);
   const privacy = useRef<HTMLDialogElement>(null);
   const welcome = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (ask && !saved.shared && !location.hash.startsWith("#friends=")) welcome.current?.showModal(); }, []);
+  useEffect(() => { setTimeout(() => sessionStorage.removeItem("rekha-opened"), 1000);
+    if (ask && !saved.shared && !sessionStorage.getItem("rekha-opened") && !location.hash.startsWith("#friends=")) welcome.current?.showModal(); }, []);
   useEffect(() => { try { localStorage.setItem("rekha-welcome", ask ? "on" : "off"); } catch { /* storage blocked */ } }, [ask]);
   const [names, setNames] = useState<string[]>(saved.names ?? ["title", "theme", "date"]);
   const [custom, setCustom] = useState<string>(saved.custom ?? "rekha");
@@ -200,7 +204,7 @@ function App() {
   }, [design, center, zoom]);
   function startFresh() {
     fresh.current = true;
-    try { localStorage.removeItem("rekha-draft"); } catch { /* storage blocked */ }
+    try { localStorage.removeItem("rekha-draft"); localStorage.removeItem("rekha-project"); } catch { /* storage blocked */ }
     location.href = location.pathname;
   }
   useEffect(() => {
@@ -479,6 +483,25 @@ function App() {
     return () => { live = false; watch.disconnect(); m.off("move", paint); };
   });
 
+  function snapshot() {
+    const m = map.current!, w = box.current!.clientWidth, h = box.current!.clientHeight;
+    const c = document.createElement("canvas");
+    c.width = 240; c.height = Math.round((240 * h) / w);
+    const g = c.getContext("2d")!;
+    m.redraw();
+    g.drawImage(m.getCanvas(), 0, 0, c.width, c.height);
+    drawPoster(g, c.width, c.height, posterModel(c.width / w));
+    return { design: { ...JSON.parse(design), place: spot }, thumb: c.toDataURL("image/jpeg", 0.8) };
+  }
+  function openProject(p: Project) {
+    fresh.current = true;
+    try {
+      localStorage.setItem("rekha-draft", JSON.stringify(p.design));
+      sessionStorage.setItem("rekha-opened", "1");
+      location.href = location.pathname;
+    } catch { setStatus("This browser blocked storage."); }
+  }
+
   const searchBar = (
     <form onSubmit={search} className="search">
           <input aria-label="City or place" placeholder="City or place" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -504,7 +527,7 @@ function App() {
       </header>
       <div className="msearch">{searchBar}<p role="status">{status}</p></div>
       <nav aria-label="Editor sections">
-          {["Place", "Text", "Theme", "Layout", "Color", "Layers", "Pins", "Ideas", "Settings"].map((x) => (
+          {["Place", "Text", "Theme", "Layout", "Color", "Layers", "Pins", "Projects", "Ideas", "Settings"].map((x) => (
             <button key={x} aria-current={tab === x} onClick={() => setTab(tab === x ? "" : x)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[x]} /></svg>{tr(x)}</button>
           ))}
         </nav>
@@ -621,6 +644,9 @@ function App() {
           <button className="primary">Apply size</button>
         </form>
         <small role="status">{sizeNote}</small>
+        </div>
+        <div className="tab" hidden={tab !== "Projects"}>
+          {tab === "Projects" && <Projects snapshot={snapshot} open={openProject} title={title} />}
         </div>
         <div className="tab" hidden={tab !== "Ideas"}>
         <button className="primary" onClick={() => setStudio(true)}>🎬 Open cinematic studio</button>

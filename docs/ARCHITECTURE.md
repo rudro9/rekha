@@ -15,7 +15,7 @@ React 18, TypeScript, Vite and MapLibre. No backend and no router. State is abou
 
 ## Plan
 1. **Foundation (in progress):** search, design checks, shortcuts, tests.
-2. **Document model (in progress):** shared renderer and versioned, validated design are done. Named projects in IndexedDB are next.
+2. **Document model (in progress):** shared renderer and versioned, validated design are done. Named projects in IndexedDB are done; movable objects need the next step.
 3. **Editor:** movable text and objects, layer panel, selection, snapping. Depends on step 2.
 4. **Creative:** templates you can save, bleed and crop marks, GPX routes, photo pins.
 5. **Geography:** terrain and contours (needs an elevation source), Bangladesh datasets (licenses to be checked).

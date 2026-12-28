@@ -238,3 +238,4 @@ nav::-webkit-scrollbar { display: none; }
   nav button { padding: 4px 2px; gap: 2px; font-size: .7rem; }
   nav svg { width: 19px; height: 19px; }
 }
+.puzzle { width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkDesign, contrast, type Design } from "./checks";
 import { cleanDesign } from "./document";
+import { cities, cityOfDay, directions, likeness } from "./puzzle";
 import { fromFile, toFile } from "./projectStore";
 import { parseCoords, remember } from "./search";
 
@@ -43,4 +44,13 @@ describe("project files", () => {
     expect(fromFile(file)).toEqual({ name: "Home", design: { note: "hi" } });
   });
   it("rejects other files", () => expect(() => fromFile('{"name":"x"}')).toThrow());
+});
+
+describe("play", () => {
+  it("shows every city before repeating", () => expect(new Set(Array.from({ length: cities.length }, (_, i) => cityOfDay(i)[0])).size).toBe(cities.length));
+  it("treats a rotated street grid as alike", () => {
+    const a = directions([[[0, 0], [1, 0]], [[0, 0], [0, 1]]]);
+    const b = directions([[[0, 0], [0.7071, 0.7071]], [[0, 0], [-0.7071, 0.7071]]]);
+    expect(likeness(a, b)).toBeGreaterThan(95);
+  });
 });

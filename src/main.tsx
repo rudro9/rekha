@@ -13,6 +13,7 @@ import { drawPoster, NAME_FACE, type Poster } from "./poster";
 import { cleanDesign, VERSION } from "./document";
 import { Projects } from "./Projects";
 import type { Project } from "./projectStore";
+import { Play, invitedBy } from "./Play";
 import { links } from "./links";
 import { adjust, noAdjust } from "./color";
 import { languages, translate } from "./i18n";
@@ -70,7 +71,7 @@ function App() {
   const privacy = useRef<HTMLDialogElement>(null);
   const welcome = useRef<HTMLDialogElement>(null);
   useEffect(() => { setTimeout(() => sessionStorage.removeItem("rekha-opened"), 1000);
-    if (ask && !saved.shared && !sessionStorage.getItem("rekha-opened") && !location.hash.startsWith("#friends=")) welcome.current?.showModal(); }, []);
+    if (ask && !invitedBy() && !saved.shared && !sessionStorage.getItem("rekha-opened") && !location.hash.startsWith("#friends=")) welcome.current?.showModal(); }, []);
   useEffect(() => { try { localStorage.setItem("rekha-welcome", ask ? "on" : "off"); } catch { /* storage blocked */ } }, [ask]);
   const [names, setNames] = useState<string[]>(saved.names ?? ["title", "theme", "date"]);
   const [custom, setCustom] = useState<string>(saved.custom ?? "rekha");
@@ -120,7 +121,7 @@ function App() {
   addingRef.current = adding;
   const [join, setJoin] = useState<boolean>(saved.join ?? false);
   const [note, setNote] = useState<string>(saved.note ?? "");
-  const [tab, setTab] = useState("");
+  const [tab, setTab] = useState(() => (invitedBy() ? "Ideas" : ""));
   const [layout, setLayout] = useState<string>(saved.layout ?? layouts[0]);
   const [mode, setMode] = useState(() => { try { return localStorage.getItem("rekha-ui") ?? "system"; } catch { return "system"; } });
   const about = useRef<HTMLDialogElement>(null);
@@ -649,6 +650,15 @@ function App() {
           {tab === "Projects" && <Projects snapshot={snapshot} open={openProject} title={title} />}
         </div>
         <div className="tab" hidden={tab !== "Ideas"}>
+          {tab === "Ideas" && <Play title={title}
+            center={() => { const c = map.current!.getCenter().wrap(); return [c.lng, c.lat]; }}
+            pair={(a, b) => {
+              setPins([a, b].map((p, i) => ({ id: Date.now() + i, lng: p.lng, lat: p.lat, label: p.name })));
+              setJoin(true); setStar(false);
+              setTitle(`${a.name} & ${b.name}`); setSubtitle("Two hometowns, one line");
+              map.current!.fitBounds([[Math.min(a.lng, b.lng), Math.min(a.lat, b.lat)], [Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)]], { padding: 70, maxZoom: 12, duration: 0 });
+            }}
+            season={(x) => { setTheme(themes.find((t) => t.name === x.theme) ?? themes[0]); setNote(x.note); setFont(x.font); setLayout("Framed"); }} />}
         <button className="primary" onClick={() => setStudio(true)}>🎬 Open cinematic studio</button>
         <h2>My district</h2>
         <label>Home district<select value={mine} onChange={(e) => setMine(e.target.value)}>{districts.map((d) => <option key={d.en} value={d.en}>{d.en} ({d.bn})</option>)}</select></label>

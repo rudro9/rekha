@@ -69,9 +69,11 @@ function App() {
   const [ask, setAsk] = useState<boolean>(() => { try { return localStorage.getItem("rekha-welcome") !== "off"; } catch { return true; } });
   const [soon, setSoon] = useState(false);
   const privacy = useRef<HTMLDialogElement>(null);
+  const intro = useRef<HTMLDialogElement>(null);
+  const [autoPlay, setAutoPlay] = useState(false);
   const welcome = useRef<HTMLDialogElement>(null);
   useEffect(() => { setTimeout(() => sessionStorage.removeItem("rekha-opened"), 1000);
-    if (ask && !invitedBy() && !saved.shared && !sessionStorage.getItem("rekha-opened") && !location.hash.startsWith("#friends=")) welcome.current?.showModal(); }, []);
+    if (ask && !invitedBy() && !saved.shared && !sessionStorage.getItem("rekha-opened") && !location.hash.startsWith("#friends=")) intro.current?.showModal(); }, []);
   useEffect(() => { try { localStorage.setItem("rekha-welcome", ask ? "on" : "off"); } catch { /* storage blocked */ } }, [ask]);
   const [names, setNames] = useState<string[]>(saved.names ?? ["title", "theme", "date"]);
   const [custom, setCustom] = useState<string>(saved.custom ?? "rekha");
@@ -516,7 +518,7 @@ function App() {
   return (
     <main style={{ ["--tint" as string]: theme.water }}>
       <header>
-        <div className="brand"><svg className="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" /><path d="M14 8c4 18 30 14 26 30S20 46 30 58M40 6c-2 12 14 16 18 24M6 34c10-2 18 2 20 10" /></svg><h1>Rekha <span lang="bn">রেখা</span></h1><p className="motto">Where the roads remember you</p></div>
+        <div className="brand"><svg className="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" /><path d="M14 8c4 18 30 14 26 30S20 46 30 58M40 6c-2 12 14 16 18 24M6 34c10-2 18 2 20 10" /></svg><h1><button className="home" title="Start screen" onClick={() => intro.current!.showModal()}>Rekha <span lang="bn">রেখা</span></button></h1><p className="motto">Where the roads remember you</p></div>
         <div className="actions">
           <span className="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18" /></svg><select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value)}>{languages.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></span>
           <span className="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7l6-1M12 12h9M12 17l6 1" /></svg><select aria-label="Website appearance" value={mode} onChange={(e) => setMode(e.target.value)}>
@@ -650,7 +652,7 @@ function App() {
           {tab === "Projects" && <Projects snapshot={snapshot} open={openProject} title={title} />}
         </div>
         <div className="tab" hidden={tab !== "Ideas"}>
-          {tab === "Ideas" && <Play title={title}
+          {tab === "Ideas" && <Play autoPlay={autoPlay} title={title}
             center={() => { const c = map.current!.getCenter().wrap(); return [c.lng, c.lat]; }}
             pair={(a, b) => {
               setPins([a, b].map((p, i) => ({ id: Date.now() + i, lng: p.lng, lat: p.lat, label: p.name })));
@@ -747,6 +749,24 @@ function App() {
           <button aria-pressed={locked} onClick={() => setLocked(!locked)}>{locked ? "Unlock map" : "Lock map"}</button>
         </div>
       </div>
+      <dialog ref={intro} className="start">
+        <h2>Every place has a story.</h2>
+        <p>Turn yours into art. What would you like to do?</p>
+        <div className="choices">
+          {([
+            ["Make a poster", "Pick a place and style it", icons.Layout, () => welcome.current!.showModal()],
+            ["Make a video", "Journeys, love stories and trips", "M4 5h16v14H4zM10 9l5 3-5 3z", () => setStudio(true)],
+            ["Play today’s puzzle", "Guess the city from its roads", icons.Ideas, () => { setAutoPlay(true); setTab("Ideas"); }],
+          ] as const).map(([name, hint, icon, go]) => (
+            <button key={name} onClick={() => { intro.current!.close(); go(); }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+              <strong>{name}</strong><small>{hint}</small>
+            </button>
+          ))}
+        </div>
+        <button className="skip" onClick={() => intro.current!.close()}>Go straight to the editor</button>
+        <label className="check"><input type="checkbox" checked={!ask} onChange={() => setAsk(!ask)} />Don’t show again</label>
+      </dialog>
       <dialog ref={welcome} className="welcome">
         <svg className="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" /><path d="M14 8c4 18 30 14 26 30S20 46 30 58M40 6c-2 12 14 16 18 24M6 34c10-2 18 2 20 10" /></svg>
         <h2>Rekha <span lang="bn">রেখা</span></h2>

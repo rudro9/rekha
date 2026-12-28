@@ -83,10 +83,10 @@ async function findTwin(here: [number, number], say: (s: string) => void) {
   } finally { map.remove(); box.remove(); }
 }
 
-type Props = { title: string; center: () => [number, number]; pair: (a: Place, b: Place) => void; season: (s: (typeof seasons)[number]) => void };
+type Props = { autoPlay: boolean; title: string; center: () => [number, number]; pair: (a: Place, b: Place) => void; season: (s: (typeof seasons)[number]) => void };
 
-export function Play({ title, center, pair, season }: Props) {
-  const [playing, setPlaying] = useState(false);
+export function Play({ autoPlay, title, center, pair, season }: Props) {
+  const [playing, setPlaying] = useState(autoPlay);
   const [twin, setTwin] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");

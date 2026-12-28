@@ -239,3 +239,16 @@ nav::-webkit-scrollbar { display: none; }
   nav svg { width: 19px; height: 19px; }
 }
 .puzzle { width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
+.home { padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+.home:hover:not(:disabled) { transform: none; box-shadow: none; }
+.start { width: min(760px, 94vw); max-height: 94dvh; padding: 32px 24px; text-align: center; }
+.start::backdrop { background: #000c; backdrop-filter: blur(8px); }
+.start h2 { margin: 0; padding: 0; border: 0; font: 400 clamp(1.8rem, 5vw, 2.8rem)/1.2 Galada, cursive; }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
+.choices button { display: grid; justify-items: center; gap: 8px; padding: 22px 12px; border-radius: 16px; }
+.choices svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.choices small { color: var(--muted); }
+.skip { border: 0; background: none; text-decoration: underline; }
+.start .check { justify-content: center; margin-top: 10px; }
+.start .check input { order: 0; margin: 0; }
+@media (max-width: 640px) { .choices { grid-template-columns: 1fr; } .choices button { padding: 14px; gap: 4px; } }
